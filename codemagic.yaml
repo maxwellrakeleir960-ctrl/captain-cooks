@@ -1,0 +1,268 @@
+# codemagic.yaml — Captain Cooks, iOS App Store pipeline.
+#
+# Godot is not a first-class Codemagic framework, so this is a plain macOS
+# workflow that installs Godot itself, reproduces what run-ios.sh does locally
+# (export -> inject the native WebView plugin), then archives the generated Xcode
+# project and uploads it to App Store Connect.
+#
+# Written with the corrections from the sibling project's pipeline already folded
+# in, rather than rediscovered one failed build at a time. Each is marked LESSON.
+#
+# Prerequisites, configured in the Codemagic UI, not here:
+#   1. An App Store Connect API key for Apple team 654K4QVVRL, added under
+#      Settings -> Integrations -> Developer Portal, named exactly as
+#      `integrations: app_store_connect` below.
+#   2. A variable group named `captaincooks` holding:
+#        APP_STORE_APPLE_ID     the numeric app id from App Store Connect
+#        CERTIFICATE_PRIVATE_KEY  an RSA private key, SECURED
+#          ssh-keygen -t rsa -b 2048 -m PEM -f cert_key -q -N ""
+#      Generate a key specific to this app; do not reuse another project's.
+
+definitions:
+  godot: &godot
+    GODOT_VERSION: "4.7"
+    GODOT_CHANNEL: "stable"
+    # The export-template directory name must equal `godot --version` exactly, or
+    # the export dies with "No export template found at the expected path".
+    # 4.7-stable -> .../export_templates/4.7.stable/
+    GODOT_TEMPLATE_DIR: "4.7.stable"
+
+workflows:
+
+  # ---------------------------------------------------------------------------
+  # Diagnostic. Needs no signing and no App Store Connect key, so it can run the
+  # moment the repo is connected. Publishes nothing. Run it manually once before
+  # spending a tagged build: it proves the release export links with the plugin.
+  # ---------------------------------------------------------------------------
+  ios-linkcheck:
+    name: DIAGNOSTIC — release export links unsigned
+    instance_type: mac_mini_m2
+    max_build_duration: 60
+    environment:
+      xcode: latest
+      vars:
+        <<: *godot
+        BUILD_DIR: "build/ios"
+        SCHEME: "captain-cooks"
+    scripts:
+      - name: Install Godot and export templates
+        script: |
+          set -euo pipefail
+          VER="${GODOT_VERSION}-${GODOT_CHANNEL}"
+          BASE="https://github.com/godotengine/godot/releases/download/${VER}"
+          curl -fL -o /tmp/godot.zip "${BASE}/Godot_v${VER}_macos.universal.zip"
+          unzip -q /tmp/godot.zip -d /tmp/godot
+          BIN="$(find /tmp/godot -type f -path '*Contents/MacOS/*' | head -1)"
+          chmod +x "$BIN"
+          echo "GODOT=$BIN" >> "$CM_ENV"
+          curl -fL -o /tmp/templates.tpz "${BASE}/Godot_v${VER}_export_templates.tpz"
+          TPL="$HOME/Library/Application Support/Godot/export_templates/${GODOT_TEMPLATE_DIR}"
+          mkdir -p "$TPL"
+          unzip -q /tmp/templates.tpz -d /tmp/tpl
+          mv /tmp/tpl/templates/* "$TPL"/
+          "$BIN" --version
+          ls "$TPL" | grep -i ios || { echo "ERROR: no iOS template in $TPL"; exit 1; }
+
+      - name: Export release, inject, link unsigned
+        script: |
+          set -euo pipefail
+          "$GODOT" --headless --path . --import || true
+          rm -rf "$BUILD_DIR"; mkdir -p "$BUILD_DIR"
+          "$GODOT" --headless --path . \
+            --export-release "iOS" "$BUILD_DIR/captain-cooks.ipa" || true
+          XCODEPROJ="$(find "$BUILD_DIR" -maxdepth 1 -name '*.xcodeproj' | head -1)"
+          [ -n "$XCODEPROJ" ] || { echo "ERROR: no xcodeproj from --export-release"; exit 1; }
+          python3 native_ios/inject_ios_natives.py --release native_ios "$BUILD_DIR"
+          rm -rf "$BUILD_DIR"/DerivedData*
+          xcodebuild -project "$XCODEPROJ" -scheme "$SCHEME" \
+            -configuration Release -destination 'generic/platform=iOS' build \
+            CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY=""
+    artifacts:
+      - /tmp/xcodebuild_logs/*.log
+
+  # ---------------------------------------------------------------------------
+  # The real thing. Tag-triggered so an ordinary push can never reach Apple.
+  # ---------------------------------------------------------------------------
+  ios-appstore:
+    name: Captain Cooks — iOS App Store
+    instance_type: mac_mini_m2
+    max_build_duration: 90
+
+    # LESSON: workflow level, NOT under `environment`. Codemagic rejects it there
+    # with "extra fields not permitted", and `publishing.app_store_connect.auth:
+    # integration` resolves to this name, so the two must agree character for
+    # character with the key added in the UI.
+    integrations:
+      app_store_connect: captaincooks-asc
+
+    environment:
+      xcode: latest
+      # LESSON: a grouped variable is invisible unless its group is imported.
+      # Without this the build number and certificate key silently vanish.
+      groups:
+        - captaincooks
+      vars:
+        <<: *godot
+        BUNDLE_ID: "com.captaincooksthegame.game"
+        BUILD_DIR: "build/ios"
+        SCHEME: "captain-cooks"
+      # NOTE: deliberately no `ios_signing:` block. That block only resolves
+      # pre-existing signing assets and fails on a fresh team; signing is done
+      # explicitly in the "Fetch or create signing files" step, which can create
+      # them. See the LESSON comment there.
+
+    triggering:
+      events:
+        - tag
+      tag_patterns:
+        - pattern: "v*"
+          include: true
+
+    scripts:
+      - name: Guard — the injector must support --release
+        script: |
+          set -euo pipefail
+          # A release export needs the plugin compiled without -DDEBUG_ENABLED.
+          #
+          # LESSON: capture the usage text, do not pipe it into grep. Run with no
+          # arguments the injector prints usage and exits 1 by design, and under
+          # `set -o pipefail` that status propagates through the pipeline even
+          # when grep matches — inverting the test and failing a correct injector.
+          USAGE="$(python3 native_ios/inject_ios_natives.py 2>&1 || true)"
+          case "$USAGE" in
+            *--release*) echo "injector supports --release" ;;
+            *)
+              echo "ERROR: inject_ios_natives.py no longer advertises --release."
+              echo "       A release build needs the plugin compiled without"
+              echo "       -DDEBUG_ENABLED or it will fail to link."
+              echo "--- usage output was ---"
+              echo "$USAGE"
+              exit 1
+              ;;
+          esac
+
+      - name: Install Godot and export templates
+        script: |
+          set -euo pipefail
+          VER="${GODOT_VERSION}-${GODOT_CHANNEL}"
+          BASE="https://github.com/godotengine/godot/releases/download/${VER}"
+          curl -fL -o /tmp/godot.zip "${BASE}/Godot_v${VER}_macos.universal.zip"
+          unzip -q /tmp/godot.zip -d /tmp/godot
+          BIN="$(find /tmp/godot -type f -path '*Contents/MacOS/*' | head -1)"
+          chmod +x "$BIN"
+          echo "GODOT=$BIN" >> "$CM_ENV"
+          curl -fL -o /tmp/templates.tpz "${BASE}/Godot_v${VER}_export_templates.tpz"
+          TPL="$HOME/Library/Application Support/Godot/export_templates/${GODOT_TEMPLATE_DIR}"
+          mkdir -p "$TPL"
+          unzip -q /tmp/templates.tpz -d /tmp/tpl
+          mv /tmp/tpl/templates/* "$TPL"/
+          "$BIN" --version
+
+      - name: Import resources
+        script: |
+          set -euo pipefail
+          # First headless open builds .godot/. It can exit non-zero on a fresh
+          # import even when it succeeded, so the export step is the real check.
+          "$GODOT" --headless --path . --import || true
+
+      - name: Export the iOS project
+        script: |
+          set -euo pipefail
+          rm -rf "$BUILD_DIR"; mkdir -p "$BUILD_DIR"
+          "$GODOT" --headless --path . \
+            --export-release "iOS" "$BUILD_DIR/captain-cooks.ipa" || true
+          # Godot cannot sign here, so a missing .ipa is expected; the xcodeproj
+          # is this step's real deliverable and we archive it ourselves below.
+          XCODEPROJ="$(find "$BUILD_DIR" -maxdepth 1 -name '*.xcodeproj' | head -1)"
+          [ -n "$XCODEPROJ" ] || { echo "ERROR: Godot produced no xcodeproj"; exit 1; }
+          echo "XCODEPROJ=$XCODEPROJ" >> "$CM_ENV"
+
+      - name: Inject the native WebView plugin
+        script: |
+          set -euo pipefail
+          # Same step run-ios.sh performs. Without it the age gate's Terms and
+          # Privacy links fall back to Safari instead of the in-app WebView, and
+          # PrivacyInfo.xcprivacy is not bundled. --release matches the engine
+          # template exported above.
+          python3 native_ios/inject_ios_natives.py --release native_ios "$BUILD_DIR"
+          # FRAMEWORK_SEARCH_PATHS is $(PROJECT_DIR)/** in the generated project,
+          # so stray in-tree DerivedData poisons the link.
+          rm -rf "$BUILD_DIR"/DerivedData*
+
+      - name: Set the build number
+        script: |
+          set -euo pipefail
+          # LESSON: use Codemagic's counter, never
+          #   app-store-connect get-latest-app-store-build-number
+          # which returns nothing while the previous upload is not yet attached to
+          # a version — and in shell arithmetic an empty string plus one is 1, the
+          # one value guaranteed to collide. That cost a rejected upload:
+          #   ENTITY_ERROR.ATTRIBUTE.INVALID.DUPLICATE
+          # BUILD_NUMBER increments once per build of this app, so it is monotonic
+          # by construction. Validated rather than trusted.
+          case "${BUILD_NUMBER:-}" in
+            ''|*[!0-9]*)
+              echo "ERROR: BUILD_NUMBER is not a positive integer: '${BUILD_NUMBER:-}'"
+              exit 1
+              ;;
+          esac
+          echo "using CFBundleVersion = $BUILD_NUMBER"
+          cd "$BUILD_DIR"
+          agvtool new-version -all "$BUILD_NUMBER"
+          agvtool what-version -terse
+
+      - name: Fetch or create signing files
+        script: |
+          set -euo pipefail
+          # LESSON: do not use the `ios_signing` block to resolve signing assets.
+          # It only *looks them up* and fails on a fresh team with
+          #   No matching profiles found for bundle identifier "..."
+          # Team 654K4QVVRL has no certificate or profile for this app yet, so the
+          # first run must create them. --create needs a private key: a
+          # certificate is issued against one, and the CLI will not invent it,
+          # because a fresh key per build would mint a new distribution
+          # certificate per build and Apple caps how many you may hold.
+          if [ -z "${CERTIFICATE_PRIVATE_KEY:-}" ]; then
+            echo "ERROR: CERTIFICATE_PRIVATE_KEY is not set."
+            echo "       Generate one once:"
+            echo "         ssh-keygen -t rsa -b 2048 -m PEM -f cert_key -q -N \"\""
+            echo "       then add its contents as a SECURED variable in the"
+            echo "       'captaincooks' group and delete the local copy."
+            exit 1
+          fi
+          app-store-connect fetch-signing-files "$BUNDLE_ID" \
+            --type IOS_APP_STORE \
+            --certificate-key=@env:CERTIFICATE_PRIVATE_KEY \
+            --create
+          keychain initialize
+          keychain add-certificates
+          xcode-project use-profiles --project "$XCODEPROJ"
+
+      - name: Archive and export the IPA
+        script: |
+          set -euo pipefail
+          xcode-project build-ipa --project "$XCODEPROJ" --scheme "$SCHEME" --config Release
+
+    artifacts:
+      - build/ios/**/*.ipa
+      - /tmp/xcodebuild_logs/*.log
+
+    publishing:
+      app_store_connect:
+        auth: integration
+        # Upload only. The binary lands in App Store Connect and stops there,
+        # which is all an App Store submission and internal TestFlight need.
+        #
+        # LESSON: submit_to_testflight: true submits for EXTERNAL beta review and
+        # fails until Beta App Information is filled in (feedback email, and a
+        # reviewer name, phone and email). Turn it on deliberately, not by default.
+        submit_to_testflight: false
+        # Only ever true when a public release is genuinely intended, with the
+        # listing, 18+ rating and privacy answers complete.
+        submit_to_app_store: false
+      email:
+        recipients:
+          - george.l@vebo.io
+        notify:
+          success: true
+          failure: true
