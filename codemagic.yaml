@@ -260,9 +260,3 @@ workflows:
         # Only ever true when a public release is genuinely intended, with the
         # listing, 18+ rating and privacy answers complete.
         submit_to_app_store: false
-      email:
-        recipients:
-          - george.l@vebo.io
-        notify:
-          success: true
-          failure: true
