@@ -1,0 +1,66 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<!--
+  Cleobetra Gold — App Privacy Manifest (PrivacyInfo.xcprivacy)
+
+  Reflects what the app actually does today: no tracking, no data collected,
+  and only the "required-reason" APIs the Godot 4.7 engine itself touches
+  (file timestamps, system boot time, disk space, user defaults). These four
+  are what Apple's ITMS-91053 "Missing API declaration" check flags for Godot
+  iOS builds — every Godot 4.7 iOS export needs this file regardless of what
+  the game itself does.
+
+  IMPORTANT — keep this in sync with the App Store Connect privacy label:
+    * NSPrivacyTracking is false and NSPrivacyCollectedDataTypes is empty
+      ("Data Not Collected"). If a future build adds an analytics/crash SDK,
+      you MUST: 1) add matching entries under NSPrivacyCollectedDataTypes,
+      2) add that SDK's own privacy manifest, and 3) update the App Store
+      Connect privacy nutrition label to match.
+
+  Injected into the exported Xcode project by native_ios/inject_ios_natives.py.
+-->
+<plist version="1.0">
+<dict>
+	<key>NSPrivacyTracking</key>
+	<false/>
+	<key>NSPrivacyTrackingDomains</key>
+	<array/>
+	<key>NSPrivacyCollectedDataTypes</key>
+	<array/>
+	<key>NSPrivacyAccessedAPITypes</key>
+	<array>
+		<dict>
+			<key>NSPrivacyAccessedAPIType</key>
+			<string>NSPrivacyAccessedAPICategoryFileTimestamp</string>
+			<key>NSPrivacyAccessedAPITypeReasons</key>
+			<array>
+				<string>C617.1</string>
+			</array>
+		</dict>
+		<dict>
+			<key>NSPrivacyAccessedAPIType</key>
+			<string>NSPrivacyAccessedAPICategorySystemBootTime</string>
+			<key>NSPrivacyAccessedAPITypeReasons</key>
+			<array>
+				<string>35F9.1</string>
+			</array>
+		</dict>
+		<dict>
+			<key>NSPrivacyAccessedAPIType</key>
+			<string>NSPrivacyAccessedAPICategoryDiskSpace</string>
+			<key>NSPrivacyAccessedAPITypeReasons</key>
+			<array>
+				<string>E174.1</string>
+			</array>
+		</dict>
+		<dict>
+			<key>NSPrivacyAccessedAPIType</key>
+			<string>NSPrivacyAccessedAPICategoryUserDefaults</string>
+			<key>NSPrivacyAccessedAPITypeReasons</key>
+			<array>
+				<string>CA92.1</string>
+			</array>
+		</dict>
+	</array>
+</dict>
+</plist>

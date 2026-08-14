@@ -1,0 +1,97 @@
+[gd_resource type="Resource" script_class="FleetBook" format=3]
+
+[ext_resource type="Script" path="res://src/data/fleet_entry.gd" id="1_m41vr"]
+[ext_resource type="Script" path="res://src/data/fleet_book.gd" id="2_iil3a"]
+
+[sub_resource type="Resource" id="Resource_arhto"]
+script = ExtResource("1_m41vr")
+entry_id = &"default"
+display_name = "Default Captain"
+berth = 1
+blurb = "Spyglass up, grin wider than the horizon."
+art_path = "res://art/chars/captain_default.png"
+
+[sub_resource type="Resource" id="Resource_gvpo6"]
+script = ExtResource("1_m41vr")
+entry_id = &"iron_cook"
+display_name = "Iron Cook"
+berth = 1
+blurb = "Salt-scarred and entirely unbothered."
+art_path = "res://art/chars/captain_iron_cook.png"
+unlock_rank = 3
+
+[sub_resource type="Resource" id="Resource_aa374"]
+script = ExtResource("1_m41vr")
+entry_id = &"golden_cook"
+display_name = "Golden Cook"
+berth = 1
+blurb = "Never once left treasure behind."
+art_path = "res://art/chars/captain_golden_cook.png"
+unlock_multiplier = 5.0
+
+[sub_resource type="Resource" id="Resource_vy7e6"]
+script = ExtResource("1_m41vr")
+entry_id = &"ghost_captain"
+display_name = "Ghost Captain"
+berth = 1
+blurb = "Still counting a hoard nobody can find."
+art_path = "res://art/chars/captain_ghost_captain.png"
+unlock_rank = 15
+unlock_total_won = 100000
+
+[sub_resource type="Resource" id="Resource_nyicd"]
+script = ExtResource("1_m41vr")
+entry_id = &"starter"
+display_name = "Starter Ship"
+blurb = "Weathered, willing, and yours from the first tide."
+art_path = "res://art/ships/ship_starter.png"
+armed = true
+
+[sub_resource type="Resource" id="Resource_nl6vs"]
+script = ExtResource("1_m41vr")
+entry_id = &"azure_crest"
+display_name = "Azure Crest"
+blurb = "Crisp sails and a captain's eye for the wind."
+art_path = "res://art/ships/ship_azure_crest.png"
+unlock_rank = 2
+
+[sub_resource type="Resource" id="Resource_mayny"]
+script = ExtResource("1_m41vr")
+entry_id = &"black_pearl"
+display_name = "Black Pearl"
+blurb = "Black sails, blacker reputation."
+art_path = "res://art/ships/ship_black_pearl.png"
+armed = true
+unlock_rank = 5
+
+[sub_resource type="Resource" id="Resource_7ibjq"]
+script = ExtResource("1_m41vr")
+entry_id = &"golden_galleon"
+display_name = "Golden Galleon"
+blurb = "Gilded from figurehead to rudder."
+art_path = "res://art/ships/ship_golden_galleon.png"
+armed = true
+unlock_rank = 10
+
+[sub_resource type="Resource" id="Resource_j0jy4"]
+script = ExtResource("1_m41vr")
+entry_id = &"red_raider"
+display_name = "Red Raider"
+blurb = "Crimson sails, gold skulls, first to the horizon."
+art_path = "res://art/ships/ship_red_raider.png"
+armed = true
+unlock_rank = 14
+
+[sub_resource type="Resource" id="Resource_57oxr"]
+script = ExtResource("1_m41vr")
+entry_id = &"ghost_ship"
+display_name = "Ghost Ship"
+blurb = "It sails whether the wind agrees or not."
+art_path = "res://art/ships/ship_ghost_ship.png"
+armed = true
+unlock_rank = 20
+
+[resource]
+script = ExtResource("2_iil3a")
+ships = Array[ExtResource("1_m41vr")]([SubResource("Resource_nyicd"), SubResource("Resource_nl6vs"), SubResource("Resource_mayny"), SubResource("Resource_7ibjq"), SubResource("Resource_j0jy4"), SubResource("Resource_57oxr")])
+captains = Array[ExtResource("1_m41vr")]([SubResource("Resource_arhto"), SubResource("Resource_gvpo6"), SubResource("Resource_aa374"), SubResource("Resource_vy7e6")])

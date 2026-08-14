@@ -1,0 +1,22 @@
+[gd_resource type="Resource" script_class="VoyageRules" format=3]
+
+[ext_resource type="Script" path="res://src/data/voyage_rules.gd" id="1_besdt"]
+
+[resource]
+script = ExtResource("1_besdt")
+rules_id = &"balanced"
+display_name = "Balanced (flat 90% return)"
+stage_count = 5
+isles_per_stage = 3
+perils_per_stage = 1
+multipliers = Array[float]([1.35, 2.0, 3.0, 4.5, 6.8])
+starting_purse = 10000
+default_bet = 500
+min_bet = 100
+max_bet = 10000
+bet_step = 100
+skip_payout_factor = 0.6
+reveal_payout_factor = 0.7
+xp_for_sailing = 10
+xp_for_collecting = 35
+xp_for_final_stage = 50

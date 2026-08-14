@@ -1,0 +1,27 @@
+[gd_resource type="Resource" script_class="RankTable" format=3]
+
+[ext_resource type="Script" path="res://src/data/rank_table.gd" id="1_tecyd"]
+
+[resource]
+script = ExtResource("1_tecyd")
+max_rank = 20
+base_step = 100
+step_growth = 50
+coins_per_rank = 100
+titles = {
+1: "Deckhand",
+2: "Sailor",
+3: "Treasure Hunter",
+4: "Sea Wolf",
+5: "Captain",
+6: "Reef Runner",
+7: "Storm Rider",
+8: "Corsair",
+9: "Buccaneer",
+10: "Pirate Legend",
+11: "Dread Captain",
+13: "Fleet Commander",
+15: "Sea Emperor",
+17: "Ocean Sovereign",
+20: "Ghost Admiral"
+}

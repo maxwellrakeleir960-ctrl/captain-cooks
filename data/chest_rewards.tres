@@ -1,0 +1,49 @@
+[gd_resource type="Resource" script_class="RewardTable" format=3]
+
+[ext_resource type="Script" path="res://src/data/reward.gd" id="1_aegnt"]
+[ext_resource type="Script" path="res://src/data/reward_table.gd" id="2_lq5wl"]
+
+[sub_resource type="Resource" id="Resource_3qmbf"]
+script = ExtResource("1_aegnt")
+amount = 100
+weight = 25
+label = "100 Gold Coins"
+
+[sub_resource type="Resource" id="Resource_o4sda"]
+script = ExtResource("1_aegnt")
+amount = 250
+weight = 24
+label = "250 Gold Coins"
+
+[sub_resource type="Resource" id="Resource_1lg2f"]
+script = ExtResource("1_aegnt")
+amount = 500
+weight = 21
+label = "500 Gold Coins"
+
+[sub_resource type="Resource" id="Resource_lf0og"]
+script = ExtResource("1_aegnt")
+amount = 1000
+weight = 16
+label = "1,000 Gold Coins"
+
+[sub_resource type="Resource" id="Resource_b6otg"]
+script = ExtResource("1_aegnt")
+kind = 1
+amount = 1
+weight = 8
+label = "1 Reveal"
+icon_path = "res://art/ui/pu_reveal.png"
+
+[sub_resource type="Resource" id="Resource_7kru2"]
+script = ExtResource("1_aegnt")
+kind = 2
+amount = 1
+weight = 6
+label = "1 Shield"
+icon_path = "res://art/ui/pu_shield.png"
+
+[resource]
+script = ExtResource("2_lq5wl")
+table_id = &"chest"
+rewards = Array[ExtResource("1_aegnt")]([SubResource("Resource_3qmbf"), SubResource("Resource_o4sda"), SubResource("Resource_1lg2f"), SubResource("Resource_lf0og"), SubResource("Resource_b6otg"), SubResource("Resource_7kru2")])

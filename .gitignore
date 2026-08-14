@@ -1,0 +1,9 @@
+.godot/
+build/
+android/
+*.apk
+*.ipa
+.tooling-userdata/
+*.keystore
+nohup.out
+.DS_Store

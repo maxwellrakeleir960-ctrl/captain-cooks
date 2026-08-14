@@ -1,0 +1,65 @@
+[gd_resource type="Resource" script_class="RewardTable" format=3]
+
+[ext_resource type="Script" path="res://src/data/reward.gd" id="1_3v3ms"]
+[ext_resource type="Script" path="res://src/data/reward_table.gd" id="2_dtqu8"]
+
+[sub_resource type="Resource" id="Resource_xss5h"]
+script = ExtResource("1_3v3ms")
+amount = 100
+weight = 1
+label = "100 Gold Coins"
+
+[sub_resource type="Resource" id="Resource_s1lll"]
+script = ExtResource("1_3v3ms")
+amount = 250
+weight = 1
+label = "250 Gold Coins"
+
+[sub_resource type="Resource" id="Resource_bhimd"]
+script = ExtResource("1_3v3ms")
+amount = 500
+weight = 1
+label = "500 Gold Coins"
+
+[sub_resource type="Resource" id="Resource_6lnba"]
+script = ExtResource("1_3v3ms")
+amount = 1000
+weight = 1
+label = "1,000 Gold Coins"
+
+[sub_resource type="Resource" id="Resource_75end"]
+script = ExtResource("1_3v3ms")
+kind = 1
+amount = 1
+weight = 1
+label = "1 Reveal"
+icon_path = "res://art/ui/pu_reveal.png"
+
+[sub_resource type="Resource" id="Resource_gd00p"]
+script = ExtResource("1_3v3ms")
+kind = 2
+amount = 1
+weight = 1
+label = "1 Shield"
+icon_path = "res://art/ui/pu_shield.png"
+
+[sub_resource type="Resource" id="Resource_x30g5"]
+script = ExtResource("1_3v3ms")
+kind = 3
+amount = 1
+weight = 1
+label = "1 Skip"
+icon_path = "res://art/ui/pu_skip.png"
+
+[sub_resource type="Resource" id="Resource_6ue4m"]
+script = ExtResource("1_3v3ms")
+kind = 4
+amount = 10
+weight = 1
+label = "2x XP"
+icon_path = "res://art/ui/pu_xp_boost.png"
+
+[resource]
+script = ExtResource("2_dtqu8")
+table_id = &"wheel"
+rewards = Array[ExtResource("1_3v3ms")]([SubResource("Resource_xss5h"), SubResource("Resource_s1lll"), SubResource("Resource_bhimd"), SubResource("Resource_6lnba"), SubResource("Resource_75end"), SubResource("Resource_gd00p"), SubResource("Resource_x30g5"), SubResource("Resource_6ue4m")])
