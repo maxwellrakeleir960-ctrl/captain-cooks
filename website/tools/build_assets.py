@@ -47,10 +47,11 @@ SPRITES: list[tuple[str, str, int]] = [
     ("isles/isle_veiled_a.png", "isle_veiled_a", 320),
     ("isles/isle_veiled_b.png", "isle_veiled_b", 320),
     ("isles/isle_veiled_c.png", "isle_veiled_c", 320),
+    # the isles and perils shown in the home page strips. The full sets are
+    # Isle.SAFE_IDS and Isle.PERIL_IDS; add a line here to surface more.
     ("isles/isle_treasure.png", "isle_treasure", 320),
     ("isles/isle_palm.png", "isle_palm", 320),
     ("isles/isle_golden_chest.png", "isle_golden_chest", 320),
-    # perils
     ("perils/peril_kraken.png", "peril_kraken", 320),
     ("perils/peril_storm.png", "peril_storm", 320),
     ("perils/peril_whirlpool.png", "peril_whirlpool", 320),

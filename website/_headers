@@ -1,0 +1,39 @@
+# Cache policy. Read by Netlify and Cloudflare Pages; harmless static file
+# elsewhere (see README for the nginx equivalent).
+#
+# The rule: HTML is always revalidated, versioned assets are cached hard.
+# Serving stale CSS alongside fresh HTML is what breaks a deploy — new markup
+# with old rules renders as unstyled wreckage.
+
+/*
+  X-Content-Type-Options: nosniff
+  Referrer-Policy: strict-origin-when-cross-origin
+  X-Frame-Options: SAMEORIGIN
+
+# HTML: never trust a cached copy without asking the server first.
+/
+  Cache-Control: public, max-age=0, must-revalidate
+/*.html
+  Cache-Control: public, max-age=0, must-revalidate
+/terms/*
+  Cache-Control: public, max-age=0, must-revalidate
+/privacy-policy/*
+  Cache-Control: public, max-age=0, must-revalidate
+/responsible-play/*
+  Cache-Control: public, max-age=0, must-revalidate
+/contact/*
+  Cache-Control: public, max-age=0, must-revalidate
+
+# CSS and JS carry a ?v= stamp, so a cached copy is only ever reused for the
+# exact version that asked for it. Bump the stamp in the HTML to invalidate.
+/assets/css/*
+  Cache-Control: public, max-age=31536000
+/assets/js/*
+  Cache-Control: public, max-age=31536000
+
+# Images and fonts are content-stable; a rebuild changes the bytes under the
+# same name, so keep these revalidating weekly rather than for a year.
+/assets/img/*
+  Cache-Control: public, max-age=604800
+/assets/fonts/*
+  Cache-Control: public, max-age=31536000

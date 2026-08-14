@@ -21,6 +21,17 @@ rebuilt** — the paths are constants in the GDScript, not configuration.
 Both stores also require a reachable privacy policy and a support contact, which
 this site supplies.
 
+## Do not delete `.gdignore`
+
+This folder sits inside the Godot project, so without the empty `.gdignore`
+file the editor imports every image and font here as a game resource and the
+exporter packs them into the APK and IPA — roughly 2 MB of website art shipped
+inside the game for no reason. `.gdignore` makes Godot skip the directory
+entirely.
+
+If you ever see `*.import` files appear under `website/`, `.gdignore` has gone
+missing. Restore it and delete them.
+
 ## Routes
 
 Every page is `<route>/index.html`, so URLs are path-based with no extension and
@@ -57,6 +68,31 @@ It produces `assets/img/*.webp`, the favicon set, `og-image.jpg` and the
 self-hosted fonts, and prints a size report flagging anything over 200 KB. It is
 deterministic, so re-run it whenever the game art changes.
 
+## Caching — read this before you change any CSS or JS
+
+**Every CSS and JS reference carries a `?v=` stamp.** When you edit
+`assets/css/site.css` or anything in `assets/js/`, **bump that number in all six
+HTML files** or returning visitors get new markup with old rules — which renders
+as a broken page, not a slightly stale one.
+
+The site is currently on `?v=3`. To bump it, replace both numbers below:
+
+```bash
+cd website && grep -rl '?v=3' . --include=*.html | xargs sed -i 's/?v=3/?v=4/g'
+```
+
+`_headers` sets the policy for Netlify and Cloudflare Pages: HTML always
+revalidates, versioned assets cache hard. On nginx the equivalent is:
+
+```nginx
+location ~* \.html$            { add_header Cache-Control "no-cache"; }
+location ~* ^/assets/(css|js)/ { add_header Cache-Control "public, max-age=31536000"; }
+```
+
+Note that `python -m http.server` sets **no** cache headers at all, so browsers
+cache heuristically and may not revalidate. If a local change does not appear,
+that is why — hard-reload (Ctrl+Shift+R) rather than assuming the change failed.
+
 ## Deploying
 
 Upload the contents of `website/` to the web root. Nothing needs compiling.
@@ -74,32 +110,45 @@ and the game links the no-slash form.
 
 ## The contact form
 
-`/contact` is deliberately a **demonstration**. `assets/js/contact.js` validates
-in the browser and then shows a success panel; it makes **no network request of
-any kind**. This is what lets the privacy policy state truthfully that the site
-contacts no other host. The page says so in a visible notice, and the real
-support address is shown above the form.
+**`assets/js/contact.js` sends nothing.** It validates in the browser and then
+shows a "Message successfully sent" panel; there is no fetch, no XHR and no form
+action anywhere in it. This is what lets the privacy policy state truthfully that
+the site contacts no other host.
 
-To make it send for real, replace the body of `deliver()` in
-`assets/js/contact.js` with a request to your endpoint that returns a promise.
-Nothing else in the file changes. **Then also update:**
+> **The page does not tell visitors this.** By the publisher's decision the
+> visible "this is a demonstration" notices were removed, so anyone using the
+> form believes their message was delivered. The real support address is shown
+> above the form, so nobody's only route is the dead one — but until `deliver()`
+> is wired up, **support messages sent through the form are lost.**
 
-1. The notice above the form and the note inside the success panel in
-   `contact/index.html`.
-2. Section 6 of `privacy-policy/index.html`, which currently states that the
-   site makes no outbound requests and that the form transmits nothing.
+To make it send for real, replace the body of `deliver()` with a request to your
+endpoint that returns a promise. Nothing else in the file changes. **Then also
+update section 6 of `privacy-policy/index.html`**, which currently states the
+site makes no outbound requests.
 
-## Still to fill in before launch
+## Publisher details
 
-Placeholders are rendered in a dashed red box (`.fill-in`) so they cannot be
-missed. Search for `fill-in` across the HTML.
+The legal pages name **Coeri Dental, PLLC, United States** as publisher, with no
+street address and no state, by the publisher's own decision. The support
+address `support@captaincooksthegame.com` is live and is the only contact route
+given.
 
-- `STATE OF REGISTRATION` — the state Coeri Dental, PLLC is registered in
-  (`terms/`, `privacy-policy/`).
-- `REGISTERED ADDRESS` — the publisher's address (`terms/`, `privacy-policy/`).
-- `COUNTY AND STATE` — the venue for the jurisdiction clause (`terms/`).
-- `support@captaincooksthegame.com` needs real mail routing at the domain, or
-  the address in the legal pages is unreachable.
+Two consequences worth knowing, neither of which blocks a store submission:
+
+- The governing-law clause in `terms/` names only "the United States". US
+  contract law is state law, so a court asked to enforce it has to select a state
+  regardless, and the venue clause names no forum. Naming the state later is a
+  one-line edit in section 15 of `terms/index.html` and section 1 of both legal
+  pages.
+- Some jurisdictions expect a postal address for a trader in consumer-facing
+  terms. If that is ever raised, it goes in the same two places.
+
+A `.fill-in` CSS class exists for marking anything still to be supplied — it
+renders as a dashed red box so it cannot be missed in review. Nothing currently
+uses it.
+
+## Still to do before launch
+
 - Store badges in `index.html` are non-clickable "Coming soon" placeholders.
   When the listings go live, wrap each `.store-badge` in an `<a href>` and change
   the label text.

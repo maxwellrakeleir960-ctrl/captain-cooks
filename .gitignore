@@ -7,3 +7,8 @@ android/
 *.keystore
 nohup.out
 .DS_Store
+
+# Packaged copy of website/ for upload. Every file inside it is already tracked
+# individually, so committing the archive would add a fresh multi-megabyte blob
+# to history on each rebuild.
+website/website.zip

@@ -98,6 +98,12 @@ img {
   display: block;
 }
 
+/* Author `display` rules outrank the UA sheet's [hidden], so any class setting
+   display would otherwise keep a hidden element on screen. */
+[hidden] {
+  display: none !important;
+}
+
 a {
   color: var(--sea-teal);
   text-decoration-thickness: 0.08em;
@@ -106,6 +112,12 @@ a {
 
 a:hover {
   color: var(--gold);
+}
+
+/* The support address is one long unbreakable token and appears on every page;
+   left alone it widens narrow viewports. */
+a[href^="mailto:"] {
+  overflow-wrap: anywhere;
 }
 
 :focus-visible {
@@ -613,7 +625,6 @@ section {
   --pw: min(19rem, 78vw);
   width: var(--pw);
   font-size: calc(var(--pw) / 26);
-  aspect-ratio: 9 / 16;
   position: relative;
   border-radius: 2.4em;
   padding: 0.42em;
@@ -621,10 +632,13 @@ section {
   box-shadow: 0 1.4em 3em rgba(0, 0, 0, 0.62), inset 0 0 0 0.08em rgba(255, 255, 255, 0.09);
 }
 
+/* The 9:16 belongs to the SCREEN, not the outer frame. If the bezel is inside
+   the ratio it steals width and height equally and the screen ends up ~0.554,
+   which quietly breaks every ratio ported from the 1080x1920 scene. */
 .phone__screen {
   position: relative;
   width: 100%;
-  height: 100%;
+  aspect-ratio: 9 / 16;
   border-radius: 2.05em;
   overflow: hidden;
   background: var(--abyss) center / cover no-repeat;
@@ -862,19 +876,46 @@ section {
   text-shadow: 0 0.08em 0 var(--ocean);
 }
 
-/* gameplay: the three isles on the horizon */
-.m-isles {
-  display: flex;
-  justify-content: space-between;
-  align-items: flex-end;
-  gap: 0.3em;
-  padding: 0 0.7em;
-  margin-top: 1.4em;
+/* --- the voyage scape: isle and ship placement ------------------------- */
+/* These are not eyeballed. Every figure below is the game's own geometry,
+   converted to percentages of the 1080x1920 scene — which is 9:16, the same
+   ratio as the .phone frame, so the ratios map across directly.
+     world/voyage_scape.gd  ZONES        = the three isle CENTRES
+                            SCENE_SIZE   = 1080 x 1920
+                            SHIP_SIZE    = 560 x 665, horizontally centred
+     world/isle_berth.gd    ART_SIDE     = 300  → 300/1080 = 27.778% wide
+   Isle offsets are centre minus half the art: 300/1080/2 = 13.889% in x,
+   300/1920/2 = 7.8125% in y. The centre isle sits ~1.6% lower than its
+   neighbours; that asymmetry is deliberate depth, not a mistake to tidy up. */
+
+.m-scape {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
 }
 
 .m-isle {
-  width: 31%;
+  position: absolute;
+  width: 27.778%;
   transition: transform 0.25s ease, filter 0.25s ease;
+}
+
+/* ZONES[0] = (0.170, 0.378) */
+.m-isle--0 {
+  left: 3.111%;
+  top: 29.988%;
+}
+
+/* ZONES[1] = (0.512, 0.394) — the centre berth, seated lower */
+.m-isle--1 {
+  left: 37.311%;
+  top: 31.588%;
+}
+
+/* ZONES[2] = (0.824, 0.374) */
+.m-isle--2 {
+  left: 68.511%;
+  top: 29.588%;
 }
 
 .m-isle--picked {
@@ -882,9 +923,13 @@ section {
   filter: drop-shadow(0 0 0.7em rgba(245, 197, 66, 0.85));
 }
 
+/* SHIP_SIZE 560x665, centred: left (1080-560)/2/1080. Its base sits just above
+   the dock — _ship_home() puts the hull bottom 0.08 x 665 above reserved_bottom. */
 .m-ship {
-  width: 40%;
-  margin: 0.2em auto 0;
+  position: absolute;
+  width: 51.852%;
+  left: 24.074%;
+  bottom: 15.3%;
   filter: drop-shadow(0 0.35em 0.5em rgba(0, 0, 0, 0.5));
 }
 
@@ -1286,6 +1331,12 @@ section {
   margin-bottom: 2rem;
 }
 
+/* Grid items default to min-content width; without this the support address —
+   one long unbreakable token — widens the whole page. */
+.footer__grid > * {
+  min-width: 0;
+}
+
 .footer h2 {
   font-size: 0.85rem;
   letter-spacing: 0.18em;
@@ -1309,6 +1360,7 @@ section {
   color: var(--muted);
   text-decoration: none;
   font-size: 0.95rem;
+  overflow-wrap: anywhere;
 }
 
 .footer a:hover {
@@ -1373,4 +1425,23 @@ section {
   }
 }
 
-/*
+/* --- print (legal pages get printed and filed) -------------------------- */
+
+@media print {
+  body {
+    background: #fff;
+    color: #000;
+  }
+
+  .masthead,
+  .footer__grid,
+  .toc {
+    display: none;
+  }
+
+  .prose h2,
+  .gold {
+    color: #000;
+    text-shadow: none;
+  }
+}
